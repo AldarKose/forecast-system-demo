@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: forecast_demo_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: forecast
+      POSTGRES_USER: forecast
+      POSTGRES_PASSWORD: forecast123
+    volumes:
+      - forecast_demo_pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  api:
+    image: python:3.11
+    container_name: forecast_demo_api
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./app:/app
+    environment:
+      DEMO_MODE: "true"
+      DEMO_MAX_DAYS: "180"
+      DEMO_MAX_LIMIT: "1000"
+      DATABASE_URL: "postgresql+asyncpg://forecast:forecast123@postgres:5432/forecast"
+      OLLAMA_HOST: "host.docker.internal"
+      OLLAMA_PORT: "11434"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: bash -c "pip install -r requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+
+volumes:
+  forecast_demo_pgdata:
